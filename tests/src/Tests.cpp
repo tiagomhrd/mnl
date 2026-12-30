@@ -539,6 +539,28 @@ TEST_CASE("2D Polynomials") {
 	}
 }
 
+TEST_CASE("Polynomials with fractional coefficients") {
+	SECTION("Terms below 1 are kept") {
+		pnl2D p, q;
+		p.Terms[1] = 0.5;
+		q.Terms[2] = -0.25;
+		p += q;
+		REQUIRE(p.Terms.size() == 2);
+		REQUIRE(p.Terms[1] == 0.5);
+		REQUIRE(p.Terms[2] == -0.25);
+		const pnl2D prod = q * q;
+		REQUIRE(prod.Terms.size() == 1);
+		REQUIRE(prod.Terms.at(5) == 0.0625);
+	}
+	SECTION("Terms that cancel are removed") {
+		pnl2D p, q;
+		p.Terms[1] = 0.5;
+		q.Terms[1] = -0.5;
+		p += q;
+		REQUIRE(p.Terms.empty());
+	}
+}
+
 TEST_CASE("3D Polynomials") {
 	const int d = 3;
 	SECTION("(x+y)^2") {
