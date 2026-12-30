@@ -22,6 +22,8 @@
 
 #include <vector>
 #include <array>
+#include <cmath>
+#include <cstddef>
 
 namespace mnl {
     using monOrder = int;
