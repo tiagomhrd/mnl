@@ -5,6 +5,7 @@
 #include "mnl.hpp"
 #include "pnl.hpp"
 #include "gtq.hpp"
+#include "glq.hpp"
 
 using namespace mnl;
 
@@ -608,6 +609,50 @@ TEST_CASE("3D Polynomials") {
 		REQUIRE(res.Terms[18] == 3.0);
 		REQUIRE(res.Terms.size() == 10);
 		REQUIRE(res.Order() == 3);
+	}
+}
+
+// Largest error over the integrals of x^p, p = 0, ..., k, on [-1,1] or [0,1].
+static double maxMomentError(const std::vector<std::array<double, 2>>& quadrature, const int k, const bool unitInterval) {
+	double maxError = 0.0;
+	for (int p = 0; p <= k; ++p) {
+		double integral = 0.0;
+		for (const auto& qData : quadrature)
+			integral += qData[1] * std::pow(qData[0], p);
+		const double exact = unitInterval ? 1. / (p + 1.) : (p % 2 ? 0. : 2. / (p + 1.));
+		maxError = std::max(maxError, std::abs(integral - exact));
+	}
+	return maxError;
+}
+
+TEST_CASE("Line Quadrature") {
+	SECTION("Gauss-Legendre") {
+		constexpr double tol = 2e-12;
+		for (mnl::monOrder k = 0; k <= 61; ++k) {
+			INFO("k = " << k);
+			REQUIRE(maxMomentError(mnl::GaussLegendre(k), k, false) < tol);
+			REQUIRE(maxMomentError(mnl::GaussLegendreR(k), k, true) < tol);
+		}
+		for (int n = 1; n <= 31; ++n) {
+			INFO("n = " << n);
+			REQUIRE(mnl::GaussLegendreN(n).size() == (size_t)n);
+			REQUIRE(maxMomentError(mnl::GaussLegendreN(n), 2 * n - 1, false) < tol);
+			REQUIRE(maxMomentError(mnl::GaussLegendreRN(n), 2 * n - 1, true) < tol);
+		}
+	}
+	SECTION("Gauss-Lobatto") {
+		constexpr double tol = 1e-14;
+		for (mnl::monOrder k = 0; k <= 63; ++k) {
+			INFO("k = " << k);
+			REQUIRE(maxMomentError(mnl::GaussLobatto(k), k, false) < tol);
+			REQUIRE(maxMomentError(mnl::GaussLobattoR(k), k, true) < tol);
+		}
+		for (int n = 2; n <= 33; ++n) {
+			INFO("n = " << n);
+			REQUIRE(mnl::GaussLobattoN(n).size() == (size_t)n);
+			REQUIRE(maxMomentError(mnl::GaussLobattoN(n), 2 * n - 3, false) < tol);
+			REQUIRE(maxMomentError(mnl::GaussLobattoRN(n), 2 * n - 3, true) < tol);
+		}
 	}
 }
 
