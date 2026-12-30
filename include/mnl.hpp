@@ -23,7 +23,6 @@
 #pragma once
 #ifndef MNL
 #define MNL
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -68,7 +67,8 @@ namespace mnl {
         ************************************************************/
         static monOrder MonOrder(const monIndex alpha) {
             // preciso fazer o esquema de ir tirando um de cada vez.
-            monOrder k = std::max(0, (int)ceil(pow((double)(Factorial(d) * (alpha + 1)), 1.0 / d) - d));
+            monOrder k = (int)ceil(pow((double)(Factorial(d) * (alpha + 1)), 1.0 / d) - d);
+            if (k < 0) k = 0;
             while (alpha >= SpaceDim(k)) {
                 ++k;
             }
