@@ -23,7 +23,7 @@ This approach has also been extended to arbitrary number of variables, mostly be
 
 ## Organization and Features
 
-The project is organized into three files: `mnl.hpp`, `pnl.hpp` and `glq.hpp`.
+The project is organized into four files: `mnl.hpp`, `pnl.hpp`, `glq.hpp` and `gtq.hpp`.
 These files can be found in the `include` directory.
 
 The focus of this project is on treating monomials individually and sequentially, as this is how the matrices for the VEM projections are usually computed.
@@ -46,7 +46,7 @@ Features for this framework include:
 As the use of monomials is usually associated with their integration over some domain, this project also contains Gauss-Legendre quadrature rules for the line up to order $k=61$, which are hardcoded compactly but can be retrieved using the functions in file `glq.hpp`.
 - Rule retrieval is available for the rules based on the intervals $[-1,1]$ and $[0,1]$.
 
-The choice to restrict the quadrature rules to the 1D ones is motivated by the use of [Homogeneous Numerical Integration](https://www.sciencedirect.com/science/article/pii/S0167839620301011) on general polytopes, which is currently being implemented in the sibling project [PTP](https://github.com/tiagomhrd/ptp) for two and three dimensions.
+The focus on 1D quadrature rules is motivated by the use of [Homogeneous Numerical Integration](https://www.sciencedirect.com/science/article/pii/S0167839620301011) on general polytopes, which is currently being implemented in the sibling project [PTP](https://github.com/tiagomhrd/ptp) for two and three dimensions.
 This integration scheme is aimed at the sequential integration of monomials by performing successive applications of the [Generalized Stokes Theorem](https://en.wikipedia.org/wiki/Generalized_Stokes_theorem) along with the leveraging [Euler's Theorem for Homogeneous Functions](https://en.wikipedia.org/wiki/Homogeneous_function#Euler's_theorem) to ultimately performs these integrations in the edges of the polytope without increase of the integrand's order, requiring only that the integrals of lesser orders are known.
 
 The quadratures were obtained with the software [Mathematica](https://www.wolfram.com/mathematica/), using function `GaussianQuadratureWeights`, and compressing (using their symmetry) results into a lookup table.
@@ -54,6 +54,9 @@ The quadratures were obtained with the software [Mathematica](https://www.wolfra
 Additionally, `glq.hpp` also includes Gauss-Lobatto quadrature rules, as they are commonly used in the VEM.
 The quadratures are obtained by solving for the roots of derivatives of Legendre polynomials for the positions, and computing the weights from the expressions in [Abramowitz and Stegun](https://personal.math.ubc.ca/~cbm/aands/abramowitz_and_stegun.pdf).
 This has been done using Mathematica, and these rules have been compressed in similar manner (by taking advantage of their symmetry), and hardcoded along with functions to extract the rules easily.
+These are available up to order $k=63$.
+
+Finally, `gtq.hpp` includes quadrature rules for triangles up to order $k=14$, also compressed by taking advantage of their symmetry.
 
 
 ## Installation Instructions
@@ -65,21 +68,18 @@ One can either copy them directly from github, or clone it.
 git clone https://github.com/tiagomhrd/mnl.git
 ```
 
-As a design decision, the main code has been implemented in `C++11`, to reach wider audiences.
+As a design decision, the main code has been kept to older standards, to reach wider audiences: `mnl.hpp` and `pnl.hpp` require `C++14`, while `glq.hpp` and `gtq.hpp` require only `C++11`.
 The testing project has been implemented in `C++23`.
 
 ### Dependencies
 
-Internal dependencies: `pnl.hpp` and `glq.hpp` include `mnl.hpp`.
+Internal dependencies: `pnl.hpp` includes `mnl.hpp`. The files `glq.hpp` and `gtq.hpp` can be used on their own.
 
-External dependencies: 
-- `mnl.hpp` includes `<array>`;
-- `pnl.hpp` includes `mnl.hpp` (`<array>`) and `<unordered_map>`;
-- `glq.hpp` includes `mnl.hpp` (`<array>`) and `<vector>`;
+External dependencies: none besides the C++ standard library.
 
-The dependency on `<array>` is associated with the use of lookup tables.
+The use of `<array>` is associated with the use of lookup tables.
 It can be substituted in the case of `mnl.hpp` and `pnl.hpp` by providing another way of computing factorials for the computation of Monomial Orders.
-It is required for `glq.hpp` as the whole thing basically consists on a big lookup table.
+It is required for `glq.hpp` and `gtq.hpp`, as they basically consist of big lookup tables.
 
 ### Development
 
@@ -92,7 +92,7 @@ The version used is `v3.6.0`.
 
 These tests can be useful for learning purposes.
 
-To generate project files using Premake, just edit `GenerateProjects.bat` to your editor of choice using the [options provided](https://premake.github.io/docs/Using-Premake#using-premake-to-generate-project-files) and run it.
+To generate project files using Premake, just edit `GenerateProject.bat` to your editor of choice using the [options provided](https://premake.github.io/docs/Using-Premake#using-premake-to-generate-project-files) and run it.
 To avoid run a `.bat` file, you can also run the command directly on you command prompt:
 ```bash
 \mnl> third_party\premake5.exe [action]
@@ -153,7 +153,7 @@ namespace mnl{
     template<const int d>
     class Poly {
         constexpr static int        SpaceDim(const monOrder k);
-        constexpr static monOrder   MonOrder(const monIndex alpha);
+        static monOrder             MonOrder(const monIndex alpha);
         constexpr static int        Exponent(const monIndex alpha, const int variable);
         constexpr static monIndex   Product (const monIndex alpha, const monIndex beta);
         constexpr static monIndex   D       (const monIndex alpha, const int variable);
@@ -162,7 +162,7 @@ namespace mnl{
 }
 ```
 
-Aliases for $d\in [1,10]$ are provided as `PSpacedD`, i.e., `PSpace1D`, `PSpace2D`, `PSpace3D`, etc.
+Aliases for $d\in [1,9]$ are provided as `PSpacedD`, i.e., `PSpace1D`, `PSpace2D`, `PSpace3D`, etc.
 
 Let's take for example monomials in 2D.
 
@@ -266,7 +266,7 @@ namespace mnl{
 }
 ```
 
-Aliases are provided for $d\in[1,10]$ as Polynomial\<d\> being pnldD, i.e., `pnl2D`, `pnl3D`, etc.
+Aliases are provided for $d\in[1,9]$ as Polynomial\<d\> being pnldD, i.e., `pnl2D`, `pnl3D`, etc.
 
 Usage example in the 2D case
 ```cpp
@@ -307,13 +307,19 @@ REQUIRE(p.Terms[9]  == 3.0); // 3 * y^3     = 3 * m_9
 The usage here is much more straightforward.
 The code summary is
 ```cpp
-#include "mnl.hpp"
+#include <array>
 #include <vector>
 namespace mnl{
     const std::vector<std::array<double, 2>> GaussLegendre(const monOrder k);
     const std::vector<std::array<double, 2>> GaussLegendreR(const monOrder k);
     const std::vector<std::array<double, 2>> GaussLobatto(const monOrder k);
     const std::vector<std::array<double, 2>> GaussLobattoR(const monOrder k);
+
+    // Versions based on the number of points
+    const std::vector<std::array<double, 2>> GaussLegendreN(const int numberOfPoints);
+    const std::vector<std::array<double, 2>> GaussLegendreRN(const int numberOfPoints);
+    const std::vector<std::array<double, 2>> GaussLobattoN(const int numberOfPoints);
+    const std::vector<std::array<double, 2>> GaussLobattoRN(const int numberOfPoints);
 }
 ```
 
@@ -325,3 +331,37 @@ namespace mnl{
 
 `GaussLobattoR(const monOrder k)` returns a vector with `{position, weight}` pairs in the local system for the interval $[0,1]$.
 
+The versions ending in `N` return the same rules, but take the number of points instead of the order.
+
+The rules available are:
+- Gauss-Legendre: $k\in[0,61]$, or from 1 to 31 points;
+- Gauss-Lobatto: $k\in[0,63]$, or from 2 to 33 points.
+
+### Using the code in gtq.hpp
+
+The code summary is
+```cpp
+#include <array>
+#include <vector>
+namespace mnl{
+    const std::vector<std::array<double, 3>> GaussLegendreTriangle(const monOrder k);
+}
+```
+
+`GaussLegendreTriangle(const monOrder k)` returns a vector with `{xi0, xi1, weight}` for $k\in[0,14]$, where `xi0` and `xi1` are the first two barycentric coordinates of the point.
+The third one is `1. - xi0 - xi1`.
+The weights add up to 1, so the result must be multiplied by the area of the triangle.
+
+For example, to integrate $f(x,y)=xy$ over the triangle of vertices $(0,0)$, $(1,0)$ and $(0,1)$:
+```cpp
+#include "gtq.hpp"
+const double area = 0.5;
+double integral = 0.0;
+for (const auto& q : mnl::GaussLegendreTriangle(2)) {
+    const double xi0 = q[0], xi1 = q[1], weight = q[2];
+    // x = xi0 * 0 + xi1 * 1 + xi2 * 0 and y = xi0 * 0 + xi1 * 0 + xi2 * 1
+    const double x = xi1, y = 1. - xi0 - xi1;
+    integral += weight * x * y;
+}
+integral *= area; // 1/24
+```
