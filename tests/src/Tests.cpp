@@ -688,6 +688,31 @@ TEST_CASE("Triangle Quadrature") {
 	}
 }
 
+TEST_CASE("Unavailable quadratures throw") {
+	for (const int k : { -1, 62 }) {
+		REQUIRE_THROWS_AS(mnl::GaussLegendre(k), std::out_of_range);
+		REQUIRE_THROWS_AS(mnl::GaussLegendreR(k), std::out_of_range);
+	}
+	for (const int n : { 0, 32 }) {
+		REQUIRE_THROWS_AS(mnl::GaussLegendreN(n), std::out_of_range);
+		REQUIRE_THROWS_AS(mnl::GaussLegendreRN(n), std::out_of_range);
+	}
+	for (const int k : { -1, 64 }) {
+		REQUIRE_THROWS_AS(mnl::GaussLobatto(k), std::out_of_range);
+		REQUIRE_THROWS_AS(mnl::GaussLobattoR(k), std::out_of_range);
+	}
+	for (const int n : { 1, 34 }) {
+		REQUIRE_THROWS_AS(mnl::GaussLobattoN(n), std::out_of_range);
+		REQUIRE_THROWS_AS(mnl::GaussLobattoRN(n), std::out_of_range);
+	}
+	for (const int k : { -1, 15 })
+		REQUIRE_THROWS_AS(mnl::GaussLegendreTriangle(k), std::out_of_range);
+	// Limits of the tables are still available.
+	REQUIRE(mnl::GaussLegendre(61).size() == 31);
+	REQUIRE(mnl::GaussLobatto(63).size() == 33);
+	REQUIRE(mnl::GaussLegendreTriangle(14).size() == 42);
+}
+
 int main(int argc, char* argv[]) {
 	int result = Catch::Session().run(argc, argv);
 	return result;

@@ -8,7 +8,9 @@
                     Positions in [0,1] and weights in [0,1]            mnl::GaussLegendreTriangle(k);
                     Third position is always pos2 = 1. - pos0 - pos1.
 
-            This is produced in C++11 and includes only <array> and <vector>.
+            Orders outside of [0, 14] throw std::out_of_range.
+
+            This is produced in C++11 and uses only the standard library.
 
 **********************************************************************************************************************************/
 
@@ -16,6 +18,8 @@
 #ifndef GTQ
 #define GTQ
 
+#include <stdexcept>
+#include <string>
 #include <vector>
 #include <array>
 #include <cstddef>
@@ -90,8 +94,8 @@ namespace mnl {
 
     inline const std::vector<std::array<double, 3>> GaussLegendreTriangle(const monOrder k) {
         // Only available up to k = 14.
-        if (k > 14)
-            return {};
+        if (k < 0 || k > 14)
+            throw std::out_of_range("mnl::GaussLegendreTriangle: " + std::to_string(k) + " is outside of the available range [0, 14]");
         
         std::vector<std::array<double, 3>> out;
         const size_t nPoints = _nQuadraturePointsPerOrder[(size_t)k];
