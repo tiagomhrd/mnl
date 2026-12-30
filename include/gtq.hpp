@@ -18,6 +18,7 @@
 
 #include <vector>
 #include <array>
+#include <cstddef>
 namespace mnl {
     using monOrder = int;
 

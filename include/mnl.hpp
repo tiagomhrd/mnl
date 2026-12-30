@@ -23,7 +23,10 @@
 #pragma once
 #ifndef MNL
 #define MNL
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdint>
 
 namespace mnl {
     /*
