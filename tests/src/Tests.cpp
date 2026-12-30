@@ -659,7 +659,7 @@ static double maxMomentError(const std::vector<std::array<double, 2>>& quadratur
 
 TEST_CASE("Line Quadrature") {
 	SECTION("Gauss-Legendre") {
-		constexpr double tol = 2e-12;
+		constexpr double tol = 1e-14;
 		for (mnl::monOrder k = 0; k <= 61; ++k) {
 			INFO("k = " << k);
 			REQUIRE(maxMomentError(mnl::GaussLegendre(k), k, false) < tol);
@@ -716,6 +716,22 @@ TEST_CASE("Triangle Quadrature") {
 			}
 			integral *= area;
 			REQUIRE_THAT(integral, Catch::Matchers::WithinAbs(res, tol));
+		}
+	}
+	SECTION("Every monomial to double precision"){
+		// The average of xi0^a * xi1^b over the triangle is 2 * a! * b! / (a + b + 2)!
+		for (mnl::monOrder k = 0; k <= 14; ++k){
+			const auto quadrature = mnl::GaussLegendreTriangle(k);
+			for (int a = 0; a <= k; ++a){
+				for (int b = 0; a + b <= k; ++b){
+					INFO("k = " << k << ", a = " << a << ", b = " << b);
+					double average = 0.0;
+					for (const auto& qData : quadrature)
+						average += std::pow(qData[0], a) * std::pow(qData[1], b) * qData[2];
+					const double exact = 2. * (double)mnl::Factorial(a) * (double)mnl::Factorial(b) / (double)mnl::Factorial(a + b + 2);
+					REQUIRE(std::abs(average / exact - 1.) < 5e-15);
+				}
+			}
 		}
 	}
 }
