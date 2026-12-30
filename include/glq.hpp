@@ -13,13 +13,17 @@
                     Pairs for position in [-1,1] and weights in [0,2]           mnl::GaussLobatto(k);
                     Pairs for position in [0,1] and weights in [0,1]            mnl::GaussLobattoR(k);
 
-            This is produced in C++11 and includes only <array> and <vector>.
+            Orders or numbers of points outside of the tables throw std::out_of_range.
+
+            This is produced in C++11 and uses only the standard library.
 
 **********************************************************************************************************************************/
 #pragma once
 #ifndef GLQ
 #define GLQ
 
+#include <stdexcept>
+#include <string>
 #include <vector>
 #include <array>
 
@@ -512,7 +516,15 @@ namespace mnl {
         0.9930563584336583, 	0.0116
     };
 
+    // Throws std::out_of_range if value is outside of [min, max].
+    inline void _CheckQuadratureRange(const char* function, const int value, const int min, const int max) {
+        if (value < min || value > max)
+            throw std::out_of_range(std::string("mnl::") + function + ": " + std::to_string(value) + " is outside of the available range ["
+                + std::to_string(min) + ", " + std::to_string(max) + "]");
+    }
+
     inline const std::vector<std::array<double, 2>> GaussLegendre(const monOrder k) {
+        _CheckQuadratureRange("GaussLegendre", k, 0, 61);
         const int n = (int)ceil((k + 1.) / 2.);
         const size_t startIndex = (size_t)floor((n - 1) * (n - 1) / 4.);
         const size_t readLength = (size_t)floor(n / 2.);
@@ -535,6 +547,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLegendreN(const int numberOfPoints) {
+        _CheckQuadratureRange("GaussLegendreN", numberOfPoints, 1, 31);
         const size_t startIndex = (size_t)floor((numberOfPoints - 1) * (numberOfPoints - 1) / 4.);
         const size_t readLength = (size_t)floor(numberOfPoints / 2.);
 
@@ -556,6 +569,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLegendreR(const monOrder k) {
+        _CheckQuadratureRange("GaussLegendreR", k, 0, 61);
         const int n = (int)ceil((k + 1.) / 2.);
         const size_t startIndex = (size_t)floor((n - 1) * (n - 1) / 4.);
         const size_t readLength = (size_t)floor(n / 2.);
@@ -577,6 +591,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLegendreRN(const int numberOfPoints) {
+        _CheckQuadratureRange("GaussLegendreRN", numberOfPoints, 1, 31);
         const size_t startIndex = (size_t)floor((numberOfPoints - 1) * (numberOfPoints - 1) / 4.);
         const size_t readLength = (size_t)floor(numberOfPoints / 2.);
 
@@ -597,6 +612,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLobatto(const monOrder k){
+        _CheckQuadratureRange("GaussLobatto", k, 0, 63);
         const int n = (int)ceil((k + 3.) / 2.);
         const size_t startIndex = (size_t)floor((n - 3) * (n - 3) / 4.);
         const size_t readLength = (size_t)floor((n - 2) / 2.);
@@ -627,6 +643,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLobattoN(const int numberOfPoints){
+        _CheckQuadratureRange("GaussLobattoN", numberOfPoints, 2, 33);
         const size_t startIndex = (size_t)floor((numberOfPoints - 3) * (numberOfPoints - 3) / 4.);
         const size_t readLength = (size_t)floor((numberOfPoints - 2) / 2.);
         
@@ -656,6 +673,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLobattoR(const monOrder k){
+        _CheckQuadratureRange("GaussLobattoR", k, 0, 63);
         const int n = (int)ceil((k + 3.) / 2.);
         const size_t startIndex = (size_t)floor((n - 3) * (n - 3) / 4.);
         const size_t readLength = (size_t)floor((n - 2) / 2.);
@@ -685,6 +703,7 @@ namespace mnl {
     }
 
     inline const std::vector<std::array<double, 2>> GaussLobattoRN(const int numberOfPoints){
+        _CheckQuadratureRange("GaussLobattoRN", numberOfPoints, 2, 33);
         const size_t startIndex = (size_t)floor((numberOfPoints - 3) * (numberOfPoints - 3) / 4.);
         const size_t readLength = (size_t)floor((numberOfPoints - 2) / 2.);
         
