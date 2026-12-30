@@ -24,7 +24,6 @@
 #ifndef MNL
 #define MNL
 #include <array>
-#include <cmath>
 #include <cstdint>
 
 namespace mnl {
@@ -40,17 +39,6 @@ namespace mnl {
     constexpr std::array<int64_t, 21> _factorialTable = { 1,1,2,6,24,120,720,5040,40320,362880,3628800,39916800,479001600,6227020800,87178291200,1307674368000,20922789888000,355687428096000,6402373705728000,121645100408832000,2432902008176640000 };
     constexpr inline int64_t Factorial(const int n) { return _factorialTable[n]; }
 
-    constexpr int _Combination(const int n, const int k) {
-        if (k > n) return 0LL;
-        if (k == n || k == 0) return 1LL;
-
-        double c = double(n);
-        for (int i = 2; i <= (k > (n - k) ? n - k : k); ++i)
-            c *= double(n + 1 - i) / double(i);
-
-        return int(c + 0.5);
-    }
-
     template<const int d>
     class Poly {
     public:
@@ -58,19 +46,23 @@ namespace mnl {
             Dimension of space P_k(R^d)
         ************************************************************/
         constexpr static int SpaceDim(const monOrder k) {
-            //return (k < 0 ? 0 : Factorial(k + d) / (Factorial(k) * Factorial(d)));
-            return (k < 0 ? 0 : _Combination(k + d, d));
+            // C(k + d, d) = C(k + d - 1, d - 1) * (k + d) / d, which is always an exact division.
+            return (k < 0 ? 0 : (int)((int64_t)Poly<d - 1>::SpaceDim(k) * (k + d) / d));
         }
 
         /************************************************************
             Returns the order (sum of the exponents) of a given monomial.
         ************************************************************/
-        static monOrder MonOrder(const monIndex alpha) {
-            // preciso fazer o esquema de ir tirando um de cada vez.
-            monOrder k = (int)ceil(pow((double)(Factorial(d) * (alpha + 1)), 1.0 / d) - d);
-            if (k < 0) k = 0;
-            while (alpha >= SpaceDim(k)) {
+        constexpr static monOrder MonOrder(const monIndex alpha) {
+            // dims[i] is the dimension of P_k(R^i). Going from k to k + 1 takes only additions (Pascal's rule).
+            int64_t dims[d + 1] = {};
+            for (int i = 0; i <= d; ++i)
+                dims[i] = 1;
+            monOrder k = 0;
+            while (alpha >= dims[d]) {
                 ++k;
+                for (int i = 1; i <= d; ++i)
+                    dims[i] += dims[i - 1];
             }
             return k;
         }
@@ -108,14 +100,10 @@ namespace mnl {
                 return -1;
             const monOrder kalpha = MonOrder(alpha);
             const monIndex innerIndex = alpha - SpaceDim(kalpha - 1);
-            const monOrder kInner = Poly<d - 1>::MonOrder(innerIndex);
-            // if (kInner == kalpha)
-            //     return -1;
             if (variable == 0) {
-                if (innerIndex >= Poly<d - 1>::SpaceDim(kalpha - 1))
-                    return -1;
-                else
-                    return innerIndex + SpaceDim(kalpha - 2);
+                // The last monomials of each order, which do not contain the variable, have null derivative.
+                const monIndex step = Poly<d - 1>::SpaceDim(kalpha - 1);
+                return (innerIndex >= step ? -1 : alpha - step);
             }
 
             const monIndex dInner = Poly<d - 1>::D(innerIndex, variable - 1);

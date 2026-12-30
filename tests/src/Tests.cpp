@@ -77,6 +77,38 @@ TEST_CASE("Monomial Order") {
 	}
 }
 
+// Checks the first and last monomials of every order whose indices fit in an int, up to maxOrder.
+template<int d>
+static bool checkOrderLimits(const monOrder maxOrder) {
+	long long first = 0, next = 1; // Indices of the first monomials of orders k and k + 1
+	for (monOrder k = 0; k <= maxOrder && next <= 2147483647LL; ++k) {
+		if (Poly<d>::SpaceDim(k) != next || Poly<d>::MonOrder((monIndex)first) != k || Poly<d>::MonOrder((monIndex)(next - 1)) != k)
+			return false;
+		first = next;
+		next = 1;
+		for (int i = 1; i <= d; ++i)
+			next = next * (k + 1 + i) / i;
+	}
+	return true;
+}
+
+TEST_CASE("High orders") {
+	REQUIRE(checkOrderLimits<1>(1000));
+	REQUIRE(checkOrderLimits<2>(1000));
+	REQUIRE(checkOrderLimits<3>(1000));
+	REQUIRE(checkOrderLimits<4>(1000));
+	REQUIRE(checkOrderLimits<6>(1000));
+	REQUIRE(checkOrderLimits<9>(1000));
+}
+
+TEST_CASE("Compile time evaluation") {
+	STATIC_REQUIRE(PSpace2D::MonOrder(7) == 3);
+	STATIC_REQUIRE(PSpace2D::Exponent(7, 0) == 2);
+	STATIC_REQUIRE(PSpace2D::Product(5, 7) == 18);
+	STATIC_REQUIRE(PSpace2D::D(7, 1) == 3);
+	STATIC_REQUIRE(PSpace3D::AD(0, 2) == 3);
+}
+
 TEST_CASE("Sum of Exponents = Order") {
 	
 	SECTION("2D Monomials") {

@@ -153,7 +153,7 @@ namespace mnl{
     template<const int d>
     class Poly {
         constexpr static int        SpaceDim(const monOrder k);
-        static monOrder             MonOrder(const monIndex alpha);
+        constexpr static monOrder   MonOrder(const monIndex alpha);
         constexpr static int        Exponent(const monIndex alpha, const int variable);
         constexpr static monIndex   Product (const monIndex alpha, const monIndex beta);
         constexpr static monIndex   D       (const monIndex alpha, const int variable);
