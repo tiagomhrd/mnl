@@ -36,6 +36,7 @@
 #ifndef PNL
 #define PNL
 #include "mnl.hpp"
+#include <cmath>
 #include <unordered_map>
 
 namespace mnl {
@@ -70,7 +71,7 @@ namespace mnl {
         void CheckZeroes() {
             for (auto it = Terms.begin(); it != Terms.end();)
             {
-                if (abs(it->second) < 1e-10)
+                if (std::abs(it->second) < 1e-10)
                     it = Terms.erase(it);
                 else
                     ++it;
